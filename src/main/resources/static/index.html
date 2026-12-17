@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>球友圈 · 完整全栈版</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#0e0f11; --bg-2:#16181c; --bg-3:#1e2028; --bg-4:#252830; --bg-hover:#2a2d38;
+      --border:rgba(255,255,255,.07); --border-2:rgba(255,255,255,.13);
+      --ink:#f0f0ee; --ink-2:#a0a4b0; --ink-3:#606472;
+      --accent:#4ade80; --accent-d:#22c55e; --accent-bg:#0d2218;
+      --blue:#60a5fa; --blue-bg:#0d1a2e;
+      --red:#f87171; --red-bg:#2a1010;
+      --gold:#fbbf24;
+      --serif:'DM Serif Display',serif; --sans:'DM Sans',sans-serif; --mono:'JetBrains Mono',monospace;
+      --r:10px; --r-sm:6px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    html{font-size:15px;-webkit-font-smoothing:antialiased;}
+    body{background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;height:100vh;}
+    ::-webkit-scrollbar{width:4px;}
+    ::-webkit-scrollbar-thumb{background:var(--bg-4);border-radius:2px;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.3)}50%{box-shadow:0 0 0 8px rgba(74,222,128,0)}}
+    @keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+    /* AUTH */
+    #auth-screen{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:var(--bg);background-image:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(74,222,128,.08) 0%,transparent 60%);}
+    #auth-screen.hidden{display:none;}
+    .auth-wrap{width:100%;max-width:400px;padding:20px;}
+    .auth-logo{text-align:center;margin-bottom:32px;}
+    .auth-logo-name{font-family:var(--serif);font-size:38px;font-style:italic;background:linear-gradient(135deg,var(--accent) 0%,var(--blue) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;}
+    .auth-logo-sub{font-size:13px;color:var(--ink-3);margin-top:6px;letter-spacing:.05em;}
+    .auth-card{background:var(--bg-2);border:1px solid var(--border-2);border-radius:16px;padding:28px;box-shadow:0 24px 80px rgba(0,0,0,.5);}
+    .auth-tabs{display:flex;background:var(--bg-3);border-radius:var(--r-sm);padding:3px;margin-bottom:24px;}
+    .auth-tab{flex:1;text-align:center;padding:7px;font-size:13px;font-weight:500;color:var(--ink-3);cursor:pointer;border-radius:4px;transition:all .18s;}
+    .auth-tab.on{background:var(--bg-4);color:var(--ink);}
+    .auth-msg{font-size:12px;padding:9px 12px;border-radius:var(--r-sm);margin-bottom:16px;display:none;}
+    .auth-msg.show{display:block;}
+    .auth-msg.error{background:var(--red-bg);color:var(--red);border:1px solid rgba(248,113,113,.2);}
+    .auth-msg.ok{background:var(--accent-bg);color:var(--accent);border:1px solid rgba(74,222,128,.2);}
+    .field{margin-bottom:16px;}
+    .field-label{display:block;font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:7px;}
+    .field-input{width:100%;background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 13px;font-size:14px;font-family:var(--sans);color:var(--ink);outline:none;transition:border-color .18s;}
+    .field-input:focus{border-color:rgba(74,222,128,.4);}
+    .field-input::placeholder{color:var(--ink-3);}
+    .btn-accent{width:100%;background:var(--accent);color:#0a1a0f;border:none;border-radius:var(--r-sm);padding:12px;font-size:14px;font-weight:700;font-family:var(--sans);cursor:pointer;transition:all .18s;}
+    .btn-accent:hover{background:var(--accent-d);transform:translateY(-1px);box-shadow:0 6px 20px rgba(74,222,128,.25);}
+
+    /* APP SHELL */
+    #app{display:flex;height:100vh;overflow:hidden;}
+    #app.hidden{display:none;}
+
+    /* SIDEBAR */
+    .sidebar{width:64px;background:var(--bg);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px;flex-shrink:0;z-index:10;}
+    .sb-ico{width:44px;height:44px;border-radius:50%;background:var(--bg-2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--ink-3);transition:all .2s;position:relative;}
+    .sb-ico:hover{border-radius:14px;background:var(--accent);color:#0a1a0f;}
+    .sb-ico.on{border-radius:14px;background:var(--accent);color:#0a1a0f;}
+    .sb-ico.on::before{content:'';position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:4px;height:22px;background:var(--accent);border-radius:0 3px 3px 0;}
+    .sb-badge{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:8px;padding:0 4px;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg);}
+    .sb-divider{width:36px;height:1px;background:var(--border);margin:4px 0;}
+    .sb-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:4px;}
+    .ava-sm{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;border:2px solid transparent;position:relative;}
+    .ava-sm:hover{border-color:var(--accent);}
+    .online-dot{position:absolute;bottom:0;right:0;width:10px;height:10px;background:var(--accent);border-radius:50%;border:2px solid var(--bg);animation:glow 3s ease-in-out infinite;}
+
+    /* PANELS */
+    .panel{display:none;flex:1;overflow:hidden;}
+    .panel.on{display:flex;animation:fadeIn .2s ease;}
+
+    /* CHANNEL LIST */
+    .ch-list{width:220px;background:var(--bg-2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;}
+    .ch-hdr{padding:16px 14px 12px;border-bottom:1px solid var(--border);font-size:15px;font-weight:700;}
+    .ch-search{margin:10px 10px 6px;}
+    .ch-search input{width:100%;background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:7px 10px;font-size:12px;font-family:var(--sans);color:var(--ink);outline:none;}
+    .ch-search input::placeholder{color:var(--ink-3);}
+    .ch-group{padding:10px 14px 4px;font-size:10px;font-weight:700;color:var(--ink-3);letter-spacing:.1em;text-transform:uppercase;}
+    .ch-item{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:1px 6px;border-radius:var(--r-sm);cursor:pointer;color:var(--ink-3);font-size:13px;font-weight:500;transition:all .15s;}
+    .ch-item:hover{background:var(--bg-hover);color:var(--ink-2);}
+    .ch-item.on{background:var(--bg-hover);color:var(--ink);}
+    .ch-unread{margin-left:auto;min-width:16px;height:16px;background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:8px;padding:0 4px;display:flex;align-items:center;justify-content:center;}
+    .ch-bottom{margin-top:auto;padding:10px;border-top:1px solid var(--border);background:var(--bg-3);}
+    .user-strip{display:flex;align-items:center;gap:8px;}
+    .us-info{flex:1;overflow:hidden;}
+    .us-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .us-tag{font-size:10px;color:var(--ink-3);font-family:var(--mono);}
+
+    /* CONTENT */
+    .content{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+    .ctopbar{height:50px;border-bottom:1px solid var(--border);background:var(--bg-2);display:flex;align-items:center;padding:0 18px;gap:10px;flex-shrink:0;}
+    .ctopbar-ico{font-size:16px;color:var(--ink-3);}
+    .ctopbar-name{font-size:15px;font-weight:700;}
+    .ctopbar-desc{font-size:12px;color:var(--ink-3);margin-left:8px;}
+    .ctopbar-right{margin-left:auto;display:flex;gap:6px;}
+    .pub-btn{background:var(--accent);color:#0a1a0f;border:none;border-radius:var(--r-sm);padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;}
+    .scroll{flex:1;overflow-y:auto;padding:20px 24px;}
+    .s-row{display:flex;gap:8px;margin-bottom:18px;}
+    .s-in{flex:1;background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:9px 13px;font-size:13px;font-family:var(--sans);color:var(--ink);outline:none;transition:border-color .18s;}
+    .s-in:focus{border-color:rgba(74,222,128,.35);}
+    .s-in::placeholder{color:var(--ink-3);}
+    .s-btn{background:var(--accent);color:#0a1a0f;border:none;border-radius:var(--r-sm);padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;}
+
+    /* VENUE GRID */
+    .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
+    .vc{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:all .18s;}
+    .vc:hover{border-color:rgba(74,222,128,.35);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3);}
+    .vc-banner{height:70px;display:flex;align-items:flex-end;padding:0 10px 7px;}
+    .vc-tag{font-family:var(--mono);font-size:9px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.35);padding:2px 7px;border-radius:3px;}
+    .vc-body{padding:10px 12px 12px;}
+    .vc-name{font-size:14px;font-weight:600;margin-bottom:2px;}
+    .vc-addr{font-size:11px;color:var(--ink-3);margin-bottom:8px;}
+    .vc-foot{display:flex;justify-content:space-between;align-items:center;}
+    .vc-rat{font-size:11px;color:var(--gold);}
+    .vc-price{font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--accent-bg);padding:2px 8px;border-radius:4px;}
+
+    /* MATCH */
+    .mlist{display:flex;flex-direction:column;gap:8px;}
+    .mc{background:var(--bg-2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--r);padding:13px 15px;transition:all .15s;}
+    .mc:hover{border-color:rgba(74,222,128,.4);background:var(--bg-3);}
+    .mc-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+    .mc-ava{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+    .mc-user{font-size:13px;font-weight:600;}
+    .mc-time{font-size:11px;color:var(--ink-3);margin-left:auto;}
+    .mc-acts{display:flex;gap:6px;}
+    .mc-btn{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:5px;padding:4px 11px;font-size:11px;font-weight:600;font-family:var(--sans);cursor:pointer;transition:all .15s;}
+    .mc-btn:hover{background:var(--accent);color:#0a1a0f;}
+    .mc-btn.applied{background:var(--accent-bg);border-color:rgba(74,222,128,.3);color:var(--ink-3);cursor:default;}
+    .mc-btn.danger{border-color:var(--red);color:var(--red);}
+    .mc-btn.danger:hover{background:var(--red-bg);}
+    .mc-btn.blue{border-color:var(--blue);color:var(--blue);}
+    .mc-btn.blue:hover{background:var(--blue-bg);}
+    .mc-detail{font-size:12px;color:var(--ink-2);line-height:1.9;}
+    .lvl{font-size:10px;font-weight:600;color:var(--accent);background:var(--accent-bg);padding:1px 8px;border-radius:12px;border:1px solid rgba(74,222,128,.2);}
+    .empty{text-align:center;padding:60px 20px;color:var(--ink-3);}
+    .empty-ico{font-size:36px;margin-bottom:12px;opacity:.4;}
+    .empty-txt{font-size:13px;line-height:1.8;}
+
+    /* CHAT */
+    .chat{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+    .messages{flex:1;overflow-y:auto;padding:16px 0;display:flex;flex-direction:column;}
+    .msg-grp{padding:3px 18px;display:flex;gap:12px;}
+    .msg-grp:hover{background:rgba(255,255,255,.02);}
+    .msg-grp.new-s{margin-top:12px;}
+    .msg-ava{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;margin-top:2px;}
+    .msg-col{flex:1;min-width:0;}
+    .msg-meta{display:flex;align-items:baseline;gap:8px;margin-bottom:3px;}
+    .msg-name{font-size:14px;font-weight:600;}
+    .msg-ts{font-size:11px;color:var(--ink-3);font-family:var(--mono);}
+    .msg-txt{font-size:14px;color:var(--ink-2);line-height:1.6;word-break:break-word;animation:msgIn .2s ease;}
+    .msg-txt.me{color:var(--ink);}
+    .date-div{display:flex;align-items:center;gap:12px;padding:12px 18px;font-size:11px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+    .date-div::before,.date-div::after{content:'';flex:1;height:1px;background:var(--border);}
+    .chat-in-area{padding:10px 16px 14px;border-top:1px solid var(--border);background:var(--bg-2);}
+    .chat-box{display:flex;align-items:flex-end;background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:border-color .18s;}
+    .chat-box:focus-within{border-color:rgba(74,222,128,.35);}
+    .chat-inp{flex:1;background:none;border:none;padding:11px 14px;font-size:14px;font-family:var(--sans);color:var(--ink);outline:none;resize:none;max-height:120px;line-height:1.5;}
+    .chat-inp::placeholder{color:var(--ink-3);}
+    .chat-send{background:none;border:none;color:var(--ink-3);padding:11px 14px;font-size:18px;cursor:pointer;transition:color .15s;}
+    .chat-send:hover{color:var(--accent);}
+    .chat-acts{display:flex;gap:8px;margin-bottom:8px;}
+    .chat-act{background:none;border:none;color:var(--ink-3);font-size:15px;cursor:pointer;padding:4px;border-radius:5px;transition:all .15s;}
+    .chat-act:hover{color:var(--ink-2);background:var(--bg-hover);}
+
+    /* MEMBERS */
+    .members{width:220px;background:var(--bg-2);border-left:1px solid var(--border);padding:16px 10px;overflow-y:auto;flex-shrink:0;}
+    .mem-lbl{font-size:10px;font-weight:700;color:var(--ink-3);letter-spacing:.1em;text-transform:uppercase;padding:4px 6px 8px;}
+    .mem-item{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:var(--r-sm);cursor:pointer;transition:all .15s;}
+    .mem-item:hover{background:var(--bg-hover);}
+    .mem-ava{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;position:relative;}
+    .mem-info{flex:1;min-width:0;}
+    .mem-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .mem-stat{font-size:10px;color:var(--ink-3);}
+    .mem-online::after{content:'';position:absolute;bottom:0;right:0;width:9px;height:9px;background:var(--accent);border-radius:50%;border:2px solid var(--bg-2);}
+
+    /* PROFILE */
+    .prof-panel{flex:1;display:flex;overflow:hidden;}
+    .prof-side{width:240px;background:var(--bg-2);border-right:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;gap:2px;}
+    .pm-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r-sm);cursor:pointer;color:var(--ink-3);font-size:13px;font-weight:500;transition:all .15s;}
+    .pm-item:hover{background:var(--bg-hover);color:var(--ink-2);}
+    .pm-item.on{background:var(--accent-bg);color:var(--accent);border:1px solid rgba(74,222,128,.15);}
+    .pm-ico{font-size:16px;width:22px;text-align:center;}
+    .prof-content{flex:1;overflow-y:auto;}
+    .prof-hero{height:180px;position:relative;overflow:hidden;background:linear-gradient(135deg,#0d2218 0%,#0d1a2e 50%,#1a0d2e 100%);}
+    .prof-pattern{position:absolute;inset:0;opacity:.3;background-image:radial-gradient(circle at 20% 50%,rgba(74,222,128,.3) 0%,transparent 50%),radial-gradient(circle at 80% 20%,rgba(96,165,250,.3) 0%,transparent 50%);}
+    .prof-ava-wrap{position:absolute;bottom:-36px;left:28px;}
+    .prof-ava{width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;border:5px solid var(--bg-2);box-shadow:0 8px 32px rgba(0,0,0,.5);}
+    .prof-body{padding:52px 28px 28px;}
+    .prof-name{font-family:var(--serif);font-size:26px;font-style:italic;}
+    .prof-tag{font-family:var(--mono);font-size:12px;color:var(--ink-3);margin-top:2px;}
+    .prof-bio{font-size:13px;color:var(--ink-2);margin-top:10px;line-height:1.7;}
+    .prof-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;}
+    .badge{padding:4px 12px;border-radius:12px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:5px;}
+    .badge-g{background:var(--accent-bg);color:var(--accent);border:1px solid rgba(74,222,128,.2);}
+    .badge-b{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(96,165,250,.2);}
+    .badge-gold{background:#1a1505;color:var(--gold);border:1px solid rgba(251,191,36,.2);}
+    .prof-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:20px 28px;}
+    .stat-c{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;text-align:center;}
+    .stat-c-val{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent);}
+    .stat-c-key{font-size:11px;color:var(--ink-3);margin-top:3px;}
+    .prof-sec{margin:0 28px 24px;}
+    .prof-sec-ttl{font-size:12px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+    .hist-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:6px;font-size:13px;}
+    .hist-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+    .hist-info{flex:1;}
+    .hist-loc{font-weight:500;}
+    .hist-time{font-size:11px;color:var(--ink-3);}
+    .edit-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+    .edit-lbl{font-size:12px;color:var(--ink-3);width:80px;flex-shrink:0;}
+    .edit-in{flex:1;background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 11px;font-size:13px;font-family:var(--sans);color:var(--ink);outline:none;}
+    .edit-in:focus{border-color:rgba(74,222,128,.4);}
+    .save-btn{background:var(--accent);color:#0a1a0f;border:none;border-radius:var(--r-sm);padding:9px 22px;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px;}
+
+    /* MODAL */
+    .modal-mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+    .modal-mask.show{display:flex;}
+    .modal{background:var(--bg-2);border:1px solid var(--border-2);border-radius:16px;padding:26px;width:100%;max-width:420px;animation:fadeUp .2s ease;box-shadow:0 24px 80px rgba(0,0,0,.6);}
+    .modal-ttl{font-family:var(--serif);font-size:18px;margin-bottom:20px;}
+    .mf{margin-bottom:14px;}
+    .ml{display:block;font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;}
+    .mi{width:100%;background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:9px 12px;font-size:13px;font-family:var(--sans);color:var(--ink);outline:none;}
+    .mi:focus{border-color:rgba(74,222,128,.4);}
+    .mbtns{display:flex;gap:8px;margin-top:6px;}
+    .m-cancel{flex:1;background:var(--bg-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;font-size:13px;font-family:var(--sans);color:var(--ink-2);cursor:pointer;}
+    .m-submit{flex:2;background:var(--accent);border:none;border-radius:var(--r-sm);padding:10px;font-size:13px;font-weight:700;font-family:var(--sans);color:#0a1a0f;cursor:pointer;}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--bg-4);color:var(--ink);border:1px solid var(--border-2);padding:10px 22px;border-radius:8px;font-size:13px;font-weight:500;z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+    .toast.show{opacity:1;}
+  </style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-wrap">
+    <div class="auth-logo">
+      <div class="auth-logo-name">球友圈</div>
+      <div class="auth-logo-sub">智能台球社交与场馆服务平台</div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <div class="auth-tab on" id="tab-login" onclick="switchTab('login')">登录</div>
+        <div class="auth-tab" id="tab-reg" onclick="switchTab('reg')">注册</div>
+      </div>
+      <div id="auth-msg" class="auth-msg"></div>
+      <div id="form-login">
+        <div class="field"><label class="field-label">用户名</label><input class="field-input" id="l-u" placeholder="输入用户名" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+        <div class="field"><label class="field-label">密码</label><input class="field-input" id="l-p" type="password" placeholder="输入密码" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+        <button class="btn-accent" onclick="doLogin()">登录</button>
+      </div>
+      <div id="form-reg" style="display:none">
+        <div class="field"><label class="field-label">用户名</label><input class="field-input" id="r-u" placeholder="2-20 位"/></div>
+        <div class="field"><label class="field-label">昵称（选填）</label><input class="field-input" id="r-n" placeholder="留空同用户名"/></div>
+        <div class="field"><label class="field-label">密码</label><input class="field-input" id="r-p" type="password" placeholder="至少 6 位" onkeydown="if(event.key==='Enter')doRegister()"/></div>
+        <button class="btn-accent" onclick="doRegister()">创建账号</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="sidebar">
+    <div class="sb-ico on" id="si-venue" onclick="gotoPanel('venue')" title="场馆">🎱</div>
+    <div class="sb-ico" id="si-match" onclick="gotoPanel('match')" title="约球">⚔️</div>
+    <div class="sb-divider"></div>
+    <div class="sb-ico" id="si-chat" onclick="gotoPanel('chat')" title="消息">
+      💬<span class="sb-badge" id="chat-badge" style="display:none">0</span>
+    </div>
+    <div class="sb-bottom">
+      <div style="position:relative">
+        <div class="ava-sm" id="sb-ava" onclick="gotoPanel('profile')" title="个人中心"></div>
+        <div class="online-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel on" id="panel-venue">
+    <div class="content">
+      <div class="ctopbar">
+        <span class="ctopbar-ico">🎱</span>
+        <span class="ctopbar-name">附近场馆</span>
+        <span class="ctopbar-desc">广州市 · 5 家场馆</span>
+      </div>
+      <div class="scroll">
+        <div class="s-row">
+          <input class="s-in" id="venue-kw" placeholder="搜索场馆名称、地址…" oninput="filterVenues(this.value)"/>
+          <button class="s-btn" onclick="filterVenues(document.getElementById('venue-kw').value)">搜索</button>
+        </div>
+        <div class="vgrid" id="venue-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-match">
+    <div class="content">
+      <div class="ctopbar">
+        <span class="ctopbar-ico">⚔️</span>
+        <span class="ctopbar-name">约球广场</span>
+        <div class="ctopbar-right"><button class="pub-btn" onclick="openPublish()">+ 发布约战</button></div>
+      </div>
+      <div class="scroll">
+        <div class="s-row">
+          <input class="s-in" id="match-kw" placeholder="搜索地点、技术要求…" oninput="filterMatches(this.value)"/>
+          <button class="s-btn" onclick="filterMatches(document.getElementById('match-kw').value)">搜索</button>
+        </div>
+        <div class="mlist" id="match-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-chat">
+    <div class="ch-list">
+      <div class="ch-hdr">消息</div>
+      <div class="ch-search"><input placeholder="搜索对话…" oninput="filterDMs(this.value)"/></div>
+      <div class="ch-group">私信</div>
+      <div id="dm-list"></div>
+      <div class="ch-bottom">
+        <div class="user-strip">
+          <div class="ava-sm" id="chat-strip-ava" style="font-size:13px;font-weight:700;border:none"></div>
+          <div class="us-info">
+            <div class="us-name" id="chat-strip-name"></div>
+            <div class="us-tag" id="chat-strip-tag"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="ctopbar">
+        <span class="ctopbar-ico">💬</span>
+        <span class="ctopbar-name" id="chat-with">选择一个对话</span>
+      </div>
+      <div class="chat">
+        <div class="messages" id="messages"></div>
+        <div class="chat-in-area">
+          <div class="chat-acts">
+            <button class="chat-act" onclick="showToast('图片功能开发中 📷')">📷</button>
+            <button class="chat-act" onclick="showToast('文件功能开发中 📎')">📎</button>
+            <button class="chat-act" onclick="insertEmoji()">🎱</button>
+          </div>
+          <div class="chat-box">
+            <textarea class="chat-inp" id="chat-inp" placeholder="发送消息…" rows="1"
+                      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"
+                      oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+            <button class="chat-send" onclick="sendMsg()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="members">
+      <div class="mem-lbl">在线</div>
+      <div id="mem-online"></div>
+      <div class="mem-lbl" style="margin-top:12px">离线</div>
+      <div id="mem-offline"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-profile">
+    <div class="prof-panel">
+      <div class="prof-side">
+        <div class="pm-item on" id="pm-overview" onclick="switchPTab('overview')"><span class="pm-ico">👤</span>我的主页</div>
+        <div class="pm-item" id="pm-history" onclick="switchPTab('history')"><span class="pm-ico">📋</span>约战记录</div>
+        <div class="pm-item" id="pm-edit" onclick="switchPTab('edit')"><span class="pm-ico">✏️</span>编辑资料</div>
+        <div class="pm-item" id="pm-settings" onclick="switchPTab('settings')"><span class="pm-ico">⚙️</span>偏好设置</div>
+        <div style="margin-top:auto;padding:10px 0">
+          <div class="pm-item" onclick="doLogout()" style="color:var(--red)"><span class="pm-ico">🚪</span>退出登录</div>
+        </div>
+      </div>
+      <div class="prof-content" id="prof-content"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="pub-modal" onclick="if(event.target===this)closeModal('pub-modal')">
+  <div class="modal">
+    <div class="modal-ttl">发布约战 ⚔️</div>
+    <div class="mf"><label class="ml">约战地点</label><input class="mi" id="p-loc" placeholder="场馆名称或地址"/></div>
+    <div class="mf"><label class="ml">约战时间</label><input class="mi" id="p-time" placeholder="如：今晚 19:00"/></div>
+    <div class="mf"><label class="ml">技术要求</label><select class="mi" id="p-level"><option>新手互啄</option><option>业余高手</option><option>职业选手</option></select></div>
+    <div class="mf"><label class="ml">补充说明（选填）</label><input class="mi" id="p-desc" placeholder="其他备注"/></div>
+    <div class="mbtns">
+      <button class="m-cancel" onclick="closeModal('pub-modal')">取消</button>
+      <button class="m-submit" onclick="doPublish()">确认发布</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  'use strict';
+  const AVAS=['#4ade80','#60a5fa','#f472b6','#fb923c','#a78bfa','#34d399'];
+
+  let USERS = [];
+  const VENUES=[
+    {id:1,name:'乔氏台球俱乐部',address:'天河区珠江新城华夏路12号',rating:4.8,price:68,tables:20,color:'#0d3321'},
+    {id:2,name:'星牌台球旗舰店',address:'天河区太古汇B2层',          rating:4.9,price:88,tables:15,color:'#0d1a35'},
+    {id:3,name:'丁俊晖台球学院',address:'番禺区大学城外环西路100号', rating:4.7,price:58,tables:30,color:'#2d1a0d'},
+    {id:4,name:'黑八俱乐部',    address:'海珠区工业大道中188号',     rating:4.6,price:72,tables:18,color:'#1a0d2e'},
+    {id:5,name:'台球梦工厂',    address:'越秀区东风东路752号',       rating:4.5,price:55,tables:12,color:'#0d1a2a'},
+  ];
+
+  let MATCHES=[];
+  const APPLIED=new Set();
+  const THREADS={};
+  const UNREAD={};
+  let ME=null, currentDM=null, pTab='overview';
+  let ws=null;
+
+  const ava=uid=>AVAS[(uid-1)%AVAS.length];
+  const ini=name=>name?name[0].toUpperCase():'?';
+  const tStr=ts=>new Date(ts).toLocaleTimeString('zh',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const dStr=ts=>{const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return'今天';const y=new Date(n);y.setDate(n.getDate()-1);return d.toDateString()===y.toDateString()?'昨天':`${d.getMonth()+1}月${d.getDate()}日`;};
+  let _t; function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(_t);_t=setTimeout(()=>t.classList.remove('show'),2800);}
+  function closeModal(id){document.getElementById(id).classList.remove('show');}
+
+  // 自动检测本地登录状态
+  window.onload = function() {
+    const savedMe = localStorage.getItem('Billiards_User');
+    if(savedMe) {
+      ME = JSON.parse(savedMe);
+      enterApp();
+    }
+  };
+
+  function switchTab(tab){
+    document.getElementById('form-login').style.display=tab==='login'?'block':'none';
+    document.getElementById('form-reg').style.display=tab==='reg'?'block':'none';
+    document.getElementById('tab-login').classList.toggle('on',tab==='login');
+    document.getElementById('tab-reg').classList.toggle('on',tab==='reg');
+    document.getElementById('auth-msg').classList.remove('show');
+  }
+  function showAMsg(txt,type='error'){const el=document.getElementById('auth-msg');el.textContent=txt;el.className=`auth-msg ${type} show`;}
+
+  async function doLogin(){
+    const u=document.getElementById('l-u').value.trim(),p=document.getElementById('l-p').value;
+    if(!u||!p){showAMsg('请填写用户名和密码');return;}
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, password: p })
+      });
+      const result = await response.json();
+      if (result.code === 200) {
+        ME = result.data;
+        localStorage.setItem('Billiards_User', JSON.stringify(ME));
+        enterApp();
+      } else {
+        showAMsg(result.message || '登录失败');
+      }
+    } catch(e) {
+      showAMsg('网络错误，请检查后端服务');
+    }
+  }
+
+  async function doRegister(){
+    const u=document.getElementById('r-u').value.trim(),n=document.getElementById('r-n').value.trim(),p=document.getElementById('r-p').value;
+    if(!u||!p){showAMsg('请填写用户名和密码');return;}
+    if(p.length<6){showAMsg('密码至少 6 位');return;}
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, password: p, nickname: n })
+      });
+      const result = await response.json();
+      if (result.code === 200) {
+        showAMsg('注册成功，请登录','ok');
+        setTimeout(()=>{switchTab('login');document.getElementById('l-u').value=u;},900);
+      } else {
+        showAMsg(result.message || '注册失败');
+      }
+    } catch(e) {
+      showAMsg('网络错误，请检查后端服务');
+    }
+  }
+
+  function doLogout(){
+    ME=null;
+    localStorage.removeItem('Billiards_User');
+    if(ws) ws.close();
+    document.getElementById('auth-screen').classList.remove('hidden');
+    document.getElementById('app').classList.add('hidden');
+  }
+
+  // 动态拉取所有用户
+  async function fetchAllUsers() {
+    try {
+      const response = await fetch('/api/auth/users');
+      const result = await response.json();
+      if(result.code === 200) USERS = result.data;
+    } catch (e) {
+      console.warn("拉取用户列表失败");
+    }
+  }
+
+  async function enterApp(){
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    const sa=document.getElementById('sb-ava');
+    sa.textContent=ini(ME.nickname);sa.style.background=ava(ME.id);sa.style.color='#0a1a0f';
+    const ca=document.getElementById('chat-strip-ava');
+    ca.textContent=ini(ME.nickname);ca.style.background=ava(ME.id);ca.style.color='#0a1a0f';
+    document.getElementById('chat-strip-name').textContent=ME.nickname;
+    document.getElementById('chat-strip-tag').textContent='#'+ME.id.toString().padStart(4,'0');
+
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    ws = new WebSocket(wsProtocol + window.location.host + '/ws/chat/' + ME.id);
+    ws.onmessage = function(event) {
+      const parts = event.data.split('|');
+      const senderId = parseInt(parts[0]);
+      const text = parts.slice(1).join('|');
+
+      if(!THREADS[senderId]) THREADS[senderId] = [];
+      THREADS[senderId].push({uid: senderId, text: text, ts: Date.now()});
+
+      if(currentDM === senderId) {
+        renderMessages();
+      } else {
+        UNREAD[senderId] = (UNREAD[senderId] || 0) + 1;
+        updateBadge();
+      }
+      renderDMList();
+    };
+
+    await fetchAllUsers();
+    renderVenues(VENUES);
+    await fetchAllMatches();
+    renderDMList();renderMembers();updateBadge();
+  }
+
+  function gotoPanel(name){
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+    document.querySelectorAll('.sb-ico[id^="si-"]').forEach(s=>s.classList.remove('on'));
+    document.getElementById('panel-'+name).classList.add('on');
+    document.getElementById('si-'+name)?.classList.add('on');
+    if(name==='profile') renderProfile(pTab);
+    // 点击约球动态刷新列表
+    if(name==='match') fetchAllMatches();
+  }
+
+  function filterVenues(kw){const q=kw.toLowerCase().trim();renderVenues(q?VENUES.filter(v=>v.name.includes(q)||v.address.includes(q)):VENUES);}
+  function renderVenues(list){
+    const el=document.getElementById('venue-grid');
+    if(!list.length){el.innerHTML='<div class="empty"><div class="empty-ico">🔍</div><div class="empty-txt">未找到相关场馆</div></div>';return;}
+    el.innerHTML=list.map(v=>`<div class="vc" onclick="showToast('${v.name}  📞 ${v.tables}张球桌')">
+    <div class="vc-banner" style="background:${v.color}"><span class="vc-tag">${v.tables} 张球桌</span></div>
+    <div class="vc-body">
+      <div class="vc-name">${v.name}</div>
+      <div class="vc-addr">${v.address}</div>
+      <div class="vc-foot"><span class="vc-rat">★ ${v.rating}</span><span class="vc-price">¥${v.price} / 时</span></div>
+    </div></div>`).join('');
+  }
+
+  async function fetchAllMatches() {
+    try {
+      const response = await fetch('/api/matches');
+      const result = await response.json();
+      if(result.code === 200) {
+        MATCHES = result.data.reverse();
+      }
+    } catch (e) {}
+    renderMatches(MATCHES);
+  }
+
+  function filterMatches(kw){const q=kw.toLowerCase().trim();renderMatches(q?MATCHES.filter(m=>m.location.includes(q)||m.levelRequired.includes(q)||m.userName.includes(q)):MATCHES);}
+  function renderMatches(list){
+    const el=document.getElementById('match-list');
+    if(!list.length){el.innerHTML='<div class="empty"><div class="empty-ico">⚔️</div><div class="empty-txt">暂无约战帖<br>点击右上角「发布约战」</div></div>';return;}
+    el.innerHTML=list.map(m=>{
+      const isMe = (m.userId === ME?.id);
+      const isAdmin = (ME?.username === 'admin');
+      const canDelete = isMe || isAdmin; // 管理员特权判定
+      const app=APPLIED.has(m.id);
+      return`<div class="mc">
+      <div class="mc-head">
+        <div class="mc-ava" style="background:${ava(m.userId)};color:#0a1a0f">${ini(m.userName)}</div>
+        <span class="mc-user">${m.userName}</span>
+        <span class="mc-time">${m.matchTime}</span>
+        <div class="mc-acts">
+          ${canDelete?`<button class="mc-btn danger" onclick="delMatch(${m.id})">删除</button>`
+              :app?`<button class="mc-btn applied" disabled>已申请</button>`
+                      :`<button class="mc-btn" onclick="applyM(${m.id},'${m.userName}')">申请</button>`}
+          ${!isMe?`<button class="mc-btn blue" onclick="startDM(${m.userId}, '${m.userName}')">私信</button>`:''}
+        </div>
+      </div>
+      <div class="mc-detail">
+        📍 ${m.location} &nbsp; 🎱 <span class="lvl">${m.levelRequired}</span>
+        ${m.description?`<div style="color:var(--ink-3);margin-top:2px">${m.description}</div>`:''}
+      </div></div>`;
+    }).join('');
+  }
+
+  function applyM(id,name){APPLIED.add(id);showToast('已向 '+name+' 发送申请 ✓');renderMatches(MATCHES);}
+
+  async function delMatch(id){
+    try {
+      await fetch(`/api/matches/${id}`, { method: 'DELETE' });
+      showToast('帖子已删除');
+      fetchAllMatches();
+    } catch(e) {
+      showToast('删除失败，请检查网络');
+    }
+  }
+
+  function openPublish(){document.getElementById('pub-modal').classList.add('show');}
+
+  async function doPublish(){
+    const loc=document.getElementById('p-loc').value.trim(),
+            time=document.getElementById('p-time').value.trim(),
+            level=document.getElementById('p-level').value,
+            desc=document.getElementById('p-desc').value.trim();
+
+    if(!loc||!time){showToast('请填写地点和时间');return;}
+    try {
+      const response = await fetch('/api/matches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: ME.id, userName: ME.nickname, location: loc, matchTime: time, levelRequired: level, description: desc })
+      });
+      const result = await response.json();
+      if(result.code === 200) {
+        closeModal('pub-modal');
+        ['p-loc','p-time','p-desc'].forEach(id=>document.getElementById(id).value='');
+        showToast('约战发布成功 🎱');
+        fetchAllMatches();
+      }
+    } catch(e) { showToast('发布失败'); }
+  }
+
+  function renderDMList(f=''){
+    const list=USERS.filter(u=>u.id!==ME?.id&&(!f||u.nickname.includes(f)||u.username.includes(f)));
+    document.getElementById('dm-list').innerHTML=list.map(u=>{
+      const msgs=THREADS[u.id]||[],last=msgs[msgs.length-1],unread=UNREAD[u.id]||0;
+      return`<div class="ch-item ${currentDM===u.id?'on':''}" onclick="openDM(${u.id}, '${u.nickname}')">
+      <div style="width:26px;height:26px;border-radius:50%;background:${ava(u.id)};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#0a1a0f;flex-shrink:0">${ini(u.nickname)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:${unread?700:500}">${u.nickname}</div>
+        <div style="font-size:10px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${last?last.text.slice(0,18):'还没有消息'}</div>
+      </div>
+      ${unread?`<span class="ch-unread">${unread}</span>`:''}
+    </div>`;
+    }).join('');
+  }
+  function filterDMs(kw){renderDMList(kw.trim());}
+  function openDM(uid, nickname){
+    currentDM=uid;
+    document.getElementById('chat-with').textContent=nickname || '用户';
+    UNREAD[uid]=0;updateBadge();renderDMList();renderMessages();
+  }
+  function startDM(uid, nickname){gotoPanel('chat');setTimeout(()=>openDM(uid, nickname),100);}
+  function renderMessages(){
+    const el=document.getElementById('messages');
+    if(!currentDM){el.innerHTML='<div class="empty"><div class="empty-ico">💬</div><div class="empty-txt">选择一个对话</div></div>';return;}
+    const msgs=THREADS[currentDM]||[];
+    if(!msgs.length){el.innerHTML='<div class="empty"><div class="empty-ico">👋</div><div class="empty-txt">发送第一条消息！</div></div>';return;}
+    let html='',lastDate='',lastUid=-1;
+    msgs.forEach(m=>{
+      const d=dStr(m.ts);
+      if(d!==lastDate){html+=`<div class="date-div">${d}</div>`;lastDate=d;lastUid=-1;}
+      let user = USERS.find(u=>u.id===m.uid);
+      if(!user && m.uid===ME.id) user = ME;
+      const isNew=m.uid!==lastUid;lastUid=m.uid;
+      html+=`<div class="msg-grp ${isNew?'new-s':''}">
+      <div class="msg-ava" style="background:${isNew?ava(m.uid):'transparent'};color:#0a1a0f;visibility:${isNew?'visible':'hidden'}">${isNew?ini(user?.nickname||'?'):''}</div>
+      <div class="msg-col">
+        ${isNew?`<div class="msg-meta"><span class="msg-name" style="color:${ava(m.uid)}">${user?.nickname||'用户'}</span><span class="msg-ts">${tStr(m.ts)}</span></div>`:''}
+        <div class="msg-txt ${m.uid===ME.id?'me':''}">${m.text}</div>
+      </div></div>`;
+    });
+    el.innerHTML=html;el.scrollTop=el.scrollHeight;
+  }
+
+  function sendMsg(){
+    const inp=document.getElementById('chat-inp'),text=inp.value.trim();
+    if(!text||!currentDM)return;
+    if(!THREADS[currentDM])THREADS[currentDM]=[];
+    THREADS[currentDM].push({uid:ME.id,text,ts:Date.now()});
+    inp.value='';inp.style.height='auto';
+    renderMessages();renderDMList();
+    if(ws && ws.readyState === WebSocket.OPEN) ws.send(currentDM + "|" + text);
+  }
+
+  function insertEmoji(){const inp=document.getElementById('chat-inp');inp.value+='🎱';inp.focus();}
+  function updateBadge(){const total=Object.values(UNREAD).reduce((a,b)=>a+b,0);const b=document.getElementById('chat-badge');b.style.display=total>0?'flex':'none';b.textContent=total;}
+  function renderMembers(){
+    const others=USERS.filter(u=>u.id!==ME?.id);
+    const mkMem=(u,online)=>`<div class="mem-item" onclick="startDM(${u.id}, '${u.nickname}');gotoPanel('chat')">
+    <div class="mem-ava ${online?'mem-online':''}" style="background:${ava(u.id)};color:#0a1a0f">${ini(u.nickname)}</div>
+    <div class="mem-info"><div class="mem-name">${u.nickname}</div><div class="mem-stat">${online?'在线':'离线'}</div></div></div>`;
+    document.getElementById('mem-online').innerHTML=others.slice(0,2).map(u=>mkMem(u,true)).join('');
+    document.getElementById('mem-offline').innerHTML=others.slice(2).map(u=>mkMem(u,false)).join('');
+  }
+
+  function switchPTab(tab){
+    pTab=tab;
+    document.querySelectorAll('.pm-item[id^="pm-"]').forEach(el=>el.classList.remove('on'));
+    document.getElementById('pm-'+tab)?.classList.add('on');
+    renderProfile(tab);
+  }
+  function renderProfile(tab){
+    const el=document.getElementById('prof-content');
+    const myM=MATCHES.filter(m=>m.userId===ME.id);
+    const c=ava(ME.id);
+    if(tab==='overview'){
+      el.innerHTML=`
+      <div class="prof-hero"><div class="prof-pattern"></div>
+        <div class="prof-ava-wrap"><div class="prof-ava" style="background:${c};color:#0a1a0f">${ini(ME.nickname)}</div></div>
+      </div>
+      <div class="prof-body">
+        <div class="prof-name">${ME.nickname}</div>
+        <div class="prof-tag">#${ME.id.toString().padStart(4,'0')}</div>
+        <div class="prof-bio">${ME.bio || '这个人很懒，什么都没写。'}</div>
+        <div class="prof-badges"><span class="badge badge-g">🎱 台球爱好者</span><span class="badge badge-b">⚡ 活跃用户</span></div>
+      </div>
+      <div class="prof-stats">
+        <div class="stat-c"><div class="stat-c-val">${myM.length}</div><div class="stat-c-key">发布约战</div></div>
+        <div class="stat-c"><div class="stat-c-val">${APPLIED.size}</div><div class="stat-c-key">申请约战</div></div>
+        <div class="stat-c"><div class="stat-c-val">${Object.values(THREADS).reduce((a,t)=>a+t.filter(m=>m.uid===ME.id).length,0)}</div><div class="stat-c-key">发送消息</div></div>
+      </div>`;
+    } else if(tab==='history'){
+      const hist=[{loc:'乔氏台球俱乐部',time:'2024-03-20 19:00',level:'业余高手',win:true}];
+      el.innerHTML=`<div style="padding:28px">
+      <div class="prof-sec-ttl">历史约战记录</div>
+      ${hist.map(h=>`<div class="hist-item"><div class="hist-dot" style="background:${h.win?'var(--accent)':'var(--red)'}"></div><div class="hist-info"><div class="hist-loc">${h.loc}</div><div class="hist-time">${h.time}</div></div><span class="lvl">${h.level}</span><span style="font-size:12px;font-weight:700;color:${h.win?'var(--accent)':'var(--red)'}">${h.win?'胜':'负'}</span></div>`).join('')}
+      ${myM.map(m=>`<div class="hist-item"><div class="hist-dot"></div><div class="hist-info"><div class="hist-loc">${m.location}</div><div class="hist-time">${m.matchTime} · 招募中</div></div><span class="lvl">${m.levelRequired}</span></div>`).join('')}
+    </div>`;
+    } else if(tab==='edit'){
+      el.innerHTML=`<div style="padding:28px;max-width:480px">
+      <div class="prof-sec-ttl">编辑资料</div>
+      <div class="edit-row"><label class="edit-lbl">昵称</label><input class="edit-in" id="edit-nick" value="${ME.nickname}"/></div>
+      <div class="edit-row"><label class="edit-lbl">个人简介</label><input class="edit-in" id="edit-bio" value="${ME.bio || ''}"/></div>
+      <div class="edit-row"><label class="edit-lbl">用户名</label><input class="edit-in" value="${ME.username}" disabled style="opacity:.5"/></div>
+      <button class="save-btn" onclick="saveProfile()">保存更改</button>
+    </div>`;
+    } else if(tab==='settings'){
+      el.innerHTML=`<div style="padding:28px;max-width:480px">
+      <div class="prof-sec-ttl">偏好设置</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        ${['接收约战申请通知','接收私信通知','显示在线状态','允许陌生人私信'].map((s,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r)"><span style="font-size:14px">${s}</span><div onclick="this.classList.toggle('tog-on');showToast('设置已保存')" style="width:40px;height:22px;border-radius:11px;background:${i<3?'var(--accent)':'var(--bg-4)'};cursor:pointer;position:relative;transition:.2s" class="${i<3?'tog-on':''}"><div style="position:absolute;top:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.2s;${i<3?'left:21px':'left:3px'}"></div></div></div>`).join('')}
+      </div>
+      <div style="margin-top:24px">
+        <div class="prof-sec-ttl">危险操作</div>
+        <button onclick="doLogout()" style="background:var(--red-bg);border:1px solid rgba(248,113,113,.3);color:var(--red);border-radius:var(--r-sm);padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer">退出登录</button>
+      </div>
+    </div>`;
+    }
+  }
+  function saveProfile(){
+    const nick=document.getElementById('edit-nick')?.value.trim(),bio=document.getElementById('edit-bio')?.value.trim();
+    if(nick)ME.nickname=nick;if(bio)ME.bio=bio;
+    localStorage.setItem('Billiards_User', JSON.stringify(ME));
+    document.getElementById('sb-ava').textContent=ini(ME.nickname);
+    document.getElementById('chat-strip-name').textContent=ME.nickname;
+    showToast('资料已更新 ✓');switchPTab('overview');
+  }
+</script>
+</body>
+</html>
